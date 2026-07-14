@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>專業財務流水帳彙整系統</title>
+    <style>
+        :root {
+            --primary-color: #2c3e50;
+            --bg-color: #f4f7f6;
+            --card-bg: #ffffff;
+            --border-color: #dee2e6;
+            --text-main: #333333;
+            --accent-blue: #0056b3;
+            --success-green: #28a745;
+            --danger-red: #d9534f;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+        body {
+            font-family: "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 10px;
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: var(--card-bg);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+
+        header {
+            border-bottom: 2px solid var(--primary-color);
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            text-align: center;
+        }
+
+        h1 { margin: 0; font-size: 22px; color: var(--primary-color); }
+
+        /* 輸入面板 */
+        .input-panel {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 15px;
+            background: #fff;
+            padding: 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            margin-bottom: 20px;
+        }
+
+        .field-group { display: flex; flex-direction: column; }
+        
+        label {
+            font-size: 13px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            color: var(--primary-color);
+        }
+
+        input, select {
+            padding: 12px;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            font-size: 16px; /* 防止 iOS 縮放 */
+            outline: none;
+            width: 100%;
+        }
+
+        input:focus, select:focus { border-color: var(--accent-blue); }
+
+        /* 操作按鈕 */
+        .btn-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        button {
+            padding: 12px 20px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: bold;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+            flex: 1;
+            min-width: 140px;
+        }
+
+        .btn-add { background-color: var(--primary-color); color: white; flex: 2; }
+        .btn-add:disabled { background-color: #cccccc; cursor: not-allowed; }
+        .btn-export { background-color: var(--success-green); color: white; }
+        .btn-clear { background-color: white; border-color: var(--danger-red); color: var(--danger-red); }
+
+        button:active { transform: translateY(1px); opacity: 0.8; }
+
+        /* 表格樣式 */
+        .table-wrapper {
+            overflow-x: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 5px;
+            background: #fff;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 1000px;
+            font-size: 14px;
+        }
+
+        th {
+            background-color: #f8f9fa;
+            color: var(--primary-color);
+            padding: 14px 10px;
+            text-align: left;
+            border-bottom: 2px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px 10px;
+            border-bottom: 1px solid var(--border-color);
+            white-space: nowrap;
+        }
+
+        .num { text-align: right; font-family: 'Consolas', monospace; }
+
+        .total-row { background-color: #f1f8ff; font-weight: bold; }
+
+        .delete-btn {
+            color: var(--danger-red);
+            background: none;
+            border: none;
+            cursor: pointer;
+            text-decoration: underline;
+        }
+
+        .summary-box {
+            margin-top: 20px;
+            padding: 20px;
+            background: #fdfdfd;
+            border-left: 5px solid var(--primary-color);
+            text-align: right;
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+
+        @media (max-width: 600px) {
+            .btn-actions button { flex: 1 1 100%; }
+        }
+
+        @media print { .input-panel, .btn-actions, .delete-btn { display: none; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>財務收支流水彙整表</h1>
+    </header>
+
+    <div class="input-panel">
+        <div class="field-group">
+            <label>日期</label>
+            <input type="date" id="date">
+        </div>
+        <div class="field-group">
+            <label>營業費用類別 (選填)</label>
+            <select id="expenseType">
+                <option value="">-- 不選取 --</option>
+                <option value="營運雜項">營運雜項</option>
+                <option value="水電瓦斯及電話費">水電瓦斯及電話費</option>
+                <option value="去油壺及碗盤清潔劑">去油壺及碗盤清潔劑</option>
+                <option value="寶強進貨項目">寶強進貨項目</option>
+                <option value="祭祀費用">祭祀費用</option>
+                <option value="廁所清潔用品">廁所清潔用品</option>
+                <option value="環境消毒">環境消毒</option>
+                <option value="樂排、廚餘垃圾清運">樂排、廚餘垃圾清運</option>
+                <option value="慈善公益">慈善公益</option>
+                <option value="顧客慶生用品">顧客慶生用品</option>
+                <option value="交際送禮費用">交際送禮費用</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label>金流科目</label>
+            <select id="category">
+                <option value="薪資支出">薪資支出</option>
+                <option value="月結貨款支出">月結貨款支出</option>
+                <option value="現金貨款支出">現金貨款支出</option>
+                <option value="租金支出">租金支出</option>
+                <option value="行銷設計及廣告">行銷設計及廣告</option>
+                <option value="營運其他費用支出">營運其他費用支出</option>
+                <option value="其他一次性費用">其他一次性費用</option>
+                <option value="營業稅及其他稅金">營業稅及其他稅金</option>
+                <option value="股東分紅及年終獎金">股東分紅及年終獎金</option>
+            </select>
+        </div>
+        <div class="field-group">
+            <label>項目內容</label>
+            <input type="text" id="item" placeholder="例如：7月份租金">
+        </div>
+        <div class="field-group">
+            <label>金額</label>
+            <input type="number" id="amount" placeholder="0" inputmode="numeric">
+        </div>
+        <div class="field-group">
+            <label>手續費</label>
+            <input type="number" id="fee" placeholder="0" value="0" inputmode="numeric">
+        </div>
+    </div>
+
+    <div class="btn-actions">
+        <button class="btn-add" id="btnAdd" onclick="addRow()">新增此筆分錄</button>
+        <button class="btn-export" onclick="exportCSV()">匯出 本地 Excel (CSV)</button>
+        <button class="btn-clear" onclick="clearAll()">清空暫存</button>
+    </div>
+
+    <div class="table-wrapper">
+        <table id="ledgerTable">
+            <thead>
+                <tr>
+                    <th>日期</th>
+                    <th>費用類別</th>
+                    <th>金流科目</th>
+                    <th>項目內容</th>
+                    <th class="num">金額</th>
+                    <th class="num">手續費</th>
+                    <th class="num">實際支出</th>
+                    <th style="width: 50px;">操作</th>
+                </tr>
+            </thead>
+            <tbody id="tableBody"></tbody>
+            <tfoot>
+                <tr class="total-row">
+                    <td colspan="4" style="text-align: right;">頁面小計：</td>
+                    <td id="sumAmount" class="num">0</td>
+                    <td id="sumFee" class="num">0</td>
+                    <td id="sumTotal" class="num">0</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <div class="summary-box">
+        總實際支出累計：NT$ <span id="finalDisplay">0</span>
+    </div>
+</div>
+
+<script>
+    // ⚠️ 請在下方雙引號內貼上你剛剛取得的 Google Apps Script 網頁應用程式 URL
+    const GAS_URL = "https://script.google.com/macros/s/AKfycbxaafZR-rZdoAKt-2LL4j-90UApyqn8x4UZIZo3uk1vh9FLK-iW2mx4Hp5PNgBso-LwVg/exec";
+
+    // 初始化當天日期
+    document.getElementById('date').valueAsDate = new Date();
+
+    let records = [];
+
+    // 新增分錄並非同步發送到 Google 試算表
+    async function addRow() {
+        const dateVal = document.getElementById('date').value;
+        const expenseVal = document.getElementById('expenseType').value;
+        const categoryVal = document.getElementById('category').value;
+        const itemVal = document.getElementById('item').value.trim();
+        const amountVal = parseFloat(document.getElementById('amount').value) || 0;
+        const feeVal = parseFloat(document.getElementById('fee').value) || 0;
+
+        if (!dateVal) { alert("請選擇日期"); return; }
+        if (!itemVal) { alert("請輸入項目內容"); return; }
+
+        const newRecord = {
+            date: dateVal,
+            expenseType: expenseVal || "",
+            category: categoryVal,
+            item: itemVal,
+            amount: amountVal,
+            fee: feeVal,
+            actual: amountVal + feeVal
+        };
+
+        const btnAdd = document.getElementById('btnAdd');
+        
+        try {
+            // 進入防重覆連點 UI 狀態
+            btnAdd.disabled = true;
+            btnAdd.innerText = "同步至雲端中...";
+
+            // 將資料打向後端 GAS API
+            const response = await fetch(GAS_URL, {
+                method: "POST",
+                mode: "no-cors", 
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(newRecord)
+            });
+
+            // 本地前端陣列同步更新以利顯示
+            newRecord.id = Date.now(); 
+            records.push(newRecord);
+            records.sort((a, b) => new Date(a.date) - new Date(b.date));
+            renderTable();
+
+            // 清空輸入欄位，保留日期與類別方便連續輸入
+            document.getElementById('item').value = '';
+            document.getElementById('amount').value = '';
+            document.getElementById('fee').value = '0';
+            document.getElementById('item').focus();
+
+        } catch (error) {
+            console.error("同步失敗:", error);
+            alert("雲端同步失敗，請檢查網路或 GAS URL 設定。");
+        } finally {
+            // 恢復按鈕可用狀態
+            btnAdd.disabled = false;
+            btnAdd.innerText = "新增此筆分錄";
+        }
+    }
+
+    function removeRow(id) {
+        records = records.filter(r => r.id !== id);
+        renderTable();
+    }
+
+    function renderTable() {
+        const tbody = document.getElementById('tableBody');
+        tbody.innerHTML = '';
+        
+        let tAmount = 0, tFee = 0, tActual = 0;
+
+        records.forEach(r => {
+            tAmount += r.amount;
+            tFee += r.fee;
+            tActual += r.actual;
+
+            const row = tbody.insertRow();
+            row.innerHTML = `
+                <td>${r.date}</td>
+                <td style="color: ${r.expenseType ? 'inherit' : '#aaa'}">${r.expenseType || '(未選)'}</td>
+                <td>${r.category}</td>
+                <td style="white-space: normal; min-width: 150px;">${r.item}</td>
+                <td class="num">${r.amount.toLocaleString()}</td>
+                <td class="num">${r.fee.toLocaleString()}</td>
+                <td class="num">${r.actual.toLocaleString()}</td>
+                <td><button class="delete-btn" onclick="removeRow(${r.id})">移除顯示</button></td>
+            `;
+        });
+
+        document.getElementById('sumAmount').innerText = tAmount.toLocaleString();
+        document.getElementById('sumFee').innerText = tFee.toLocaleString();
+        document.getElementById('sumTotal').innerText = tActual.toLocaleString();
+        document.getElementById('finalDisplay').innerText = tActual.toLocaleString();
+    }
+
+    function clearAll() {
+        if (confirm("確定要清空當前畫面顯示的紀錄嗎？(不會刪除已同步到雲端的資料)")) {
+            records = [];
+            renderTable();
+        }
+    }
+
+    function exportCSV() {
+        if (records.length === 0) { alert("目前沒有資料可匯出"); return; }
+        let csvContent = "\ufeff日期,營業費用類別,金流科目,項目內容,金額,手續費,實際支出金額\n";
+        records.forEach(r => {
+            const sanitizedItem = `"${r.item.replace(/"/g, '""')}"`;
+            csvContent += `${r.date},${r.expenseType},${r.category},${sanitizedItem},${r.amount},${r.fee},${r.actual}\n`;
+        });
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.setAttribute("href", url);
+        link.setAttribute("download", `財務流水帳彙整_${new Date().toISOString().slice(0,10)}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+</script>
+
+</body>
+</html>
